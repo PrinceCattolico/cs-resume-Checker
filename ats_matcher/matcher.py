@@ -1,5 +1,3 @@
-"""Core ATS resume parsing, skill extraction, and scoring engine."""
-
 from __future__ import annotations
 
 import math
@@ -8,7 +6,6 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Canonical skill -> (category, list of matching aliases/patterns)
 SKILL_TAXONOMY: dict[str, tuple[str, list[str]]] = {
     "Python": ("languages", ["python", "python3", "py"]),
     "SQL": ("databases", ["sql", "t-sql", "pl/sql", "ansi sql"]),
@@ -101,7 +98,6 @@ class MatchResult:
 
 
 def read_document_text(path: str | Path) -> str:
-    """Read plain text, markdown, PDF, or DOCX resume/JD files."""
     file_path = Path(path)
     if not file_path.exists():
         raise FileNotFoundError(f"File not found: {file_path}")
@@ -112,7 +108,7 @@ def read_document_text(path: str | Path) -> str:
 
     if suffix == ".pdf":
         try:
-            from pypdf import PdfReader  # type: ignore
+            from pypdf import PdfReader
         except ImportError as exc:
             raise RuntimeError(
                 "PDF support requires 'pypdf'. Install it inside your venv: pip install pypdf"
@@ -122,7 +118,7 @@ def read_document_text(path: str | Path) -> str:
 
     if suffix == ".docx":
         try:
-            from docx import Document  # type: ignore
+            from docx import Document
         except ImportError as exc:
             raise RuntimeError(
                 "DOCX support requires 'python-docx'. Install it inside your venv: pip install python-docx"
@@ -134,13 +130,11 @@ def read_document_text(path: str | Path) -> str:
 
 
 def extract_skills(text: str) -> dict[str, str]:
-    """Return {canonical_skill_name: category} found in text."""
     lowered = text.lower()
     found: dict[str, str] = {}
     for canonical, (category, aliases) in SKILL_TAXONOMY.items():
         for alias in aliases:
             escaped = re.escape(alias)
-            # Word-boundary-aware match that handles symbols like C++, CI/CD, T-SQL
             pattern = rf"(?<![a-z0-9]){escaped}(?![a-z0-9])"
             if re.search(pattern, lowered):
                 found[canonical] = category
@@ -149,7 +143,6 @@ def extract_skills(text: str) -> dict[str, str]:
 
 
 def tokenize_keywords(text: str) -> list[str]:
-    """Extract normalized meaningful keywords (unigrams) from text."""
     tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#/.-]{1,}", text.lower())
     cleaned = []
     for tok in tokens:
@@ -161,7 +154,6 @@ def tokenize_keywords(text: str) -> list[str]:
 
 
 def cosine_similarity(counter_a: Counter[str], counter_b: Counter[str]) -> float:
-    """Compute cosine similarity between two token frequency counters."""
     if not counter_a or not counter_b:
         return 0.0
     shared = set(counter_a) & set(counter_b)
@@ -174,14 +166,12 @@ def cosine_similarity(counter_a: Counter[str], counter_b: Counter[str]) -> float
 
 
 def evaluate_structure(resume_text: str) -> tuple[float, list[str]]:
-    """Score ATS readability & resume best practices (0-100) + tips."""
     lowered = resume_text.lower()
     words = resume_text.split()
     word_count = len(words)
     points = 0.0
     tips: list[str] = []
 
-    # 1. Section headers (up to 40 pts)
     found_sections = []
     for sec_name, aliases in EXPECTED_SECTIONS.items():
         if any(re.search(rf"(?m)^\s*{re.escape(a)}\b", lowered) or a in lowered for a in aliases):
@@ -191,7 +181,6 @@ def evaluate_structure(resume_text: str) -> tuple[float, list[str]]:
     if missing_core:
         tips.append(f"Add clear ATS section heading(s): {', '.join(s.title() for s in missing_core)}.")
 
-    # 2. Quantified impact metrics (%, $, numbers with context) (up to 30 pts)
     metrics = re.findall(r"\b\d+(?:,\d{3})*(?:\.\d+)?(?:\+|%|\s*(?:k|m|x|hours|days|users|transactions|listings))\b|\$\d+", lowered)
     if len(metrics) >= 3:
         points += 30.0
@@ -201,14 +190,12 @@ def evaluate_structure(resume_text: str) -> tuple[float, list[str]]:
     else:
         tips.append("Include measurable metrics (percentages, counts, latency/time savings) in bullet points.")
 
-    # 3. Action verbs (up to 15 pts)
     tokens = set(re.findall(r"[a-z]+", lowered))
     verb_hits = len(tokens & ACTION_VERBS)
     points += min(15.0, (verb_hits / 4.0) * 15.0)
     if verb_hits < 3:
         tips.append("Start experience bullets with strong action verbs (Built, Automated, Optimized, Reduced).")
 
-    # 4. Reasonable length for ATS parsing (up to 15 pts)
     if 100 <= word_count <= 1100:
         points += 15.0
     elif 50 <= word_count < 100 or 1100 < word_count <= 1500:
@@ -222,7 +209,6 @@ def evaluate_structure(resume_text: str) -> tuple[float, list[str]]:
 
 
 def analyze_match(resume_text: str, job_description: str) -> MatchResult:
-    """Compare resume text against a job description and return detailed ATS scoring."""
     resume_skills = extract_skills(resume_text)
     job_skills = extract_skills(job_description)
 
@@ -239,11 +225,9 @@ def analyze_match(resume_text: str, job_description: str) -> MatchResult:
         key=lambda item: (item[1], item[0]),
     )
 
-    # Keyword cosine similarity
     resume_tokens = Counter(tokenize_keywords(resume_text))
     jd_tokens = Counter(tokenize_keywords(job_description))
     raw_cos = cosine_similarity(resume_tokens, jd_tokens)
-    # Rescale cosine (typical strong resume/JD overlap lands around 0.35-0.75)
     keyword_score = round(min(100.0, raw_cos * 145.0), 1)
 
     if job_skills:

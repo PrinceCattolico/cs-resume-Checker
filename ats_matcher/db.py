@@ -1,5 +1,3 @@
-"""SQLite database layer and SQL analytics runner for ATS Resume Matcher."""
-
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -17,7 +15,6 @@ SQL_DIR = PROJECT_ROOT / "sql"
 
 @contextmanager
 def connect(db_path: str | Path | None = None) -> Iterator[sqlite3.Connection]:
-    """Open a SQLite connection, commit/rollback on exit, and always close cleanly."""
     resolved = get_db_path(db_path)
     conn = sqlite3.connect(str(resolved))
     conn.row_factory = sqlite3.Row
@@ -33,7 +30,6 @@ def connect(db_path: str | Path | None = None) -> Iterator[sqlite3.Connection]:
 
 
 def init_db(db_path: str | Path | None = None) -> Path:
-    """Create tables, indexes, and views from sql/schema.sql."""
     resolved = get_db_path(db_path)
     schema_sql = (SQL_DIR / "schema.sql").read_text(encoding="utf-8")
     with connect(resolved) as conn:
@@ -42,7 +38,6 @@ def init_db(db_path: str | Path | None = None) -> Path:
 
 
 def load_analytics_queries() -> dict[str, str]:
-    """Parse named SQL queries marked with `-- [query: name]` from sql/analytics.sql."""
     raw = (SQL_DIR / "analytics.sql").read_text(encoding="utf-8")
     pattern = re.compile(r"--\s*\[query:\s*([a-zA-Z0-9_]+)\s*\]")
     matches = list(pattern.finditer(raw))
@@ -80,7 +75,6 @@ def save_match_run(
     source_url: str | None = None,
     db_path: str | Path | None = None,
 ) -> tuple[int, MatchResult]:
-    """Analyze a resume against a job description and persist everything to SQL."""
     init_db(db_path)
     result = analyze_match(resume_text, job_description)
     job_skills = extract_skills(job_description)
@@ -152,7 +146,6 @@ def save_match_run(
 
 
 def seed_demo_data(db_path: str | Path | None = None) -> int:
-    """Load sample resume & job postings from sql/seed.sql and score them."""
     init_db(db_path)
     with connect(db_path) as conn:
         existing = conn.execute("SELECT COUNT(*) AS cnt FROM match_runs").fetchone()["cnt"]
@@ -215,7 +208,6 @@ def seed_demo_data(db_path: str | Path | None = None) -> int:
 
 
 def run_named_query(name: str, db_path: str | Path | None = None) -> list[dict[str, Any]]:
-    """Execute a named query from sql/analytics.sql and return rows as dicts."""
     queries = load_analytics_queries()
     if name not in queries:
         raise KeyError(f"Unknown analytics query: {name}")
@@ -226,7 +218,6 @@ def run_named_query(name: str, db_path: str | Path | None = None) -> list[dict[s
 
 
 def get_match_history(db_path: str | Path | None = None) -> list[dict[str, Any]]:
-    """Fetch ranked match history from v_match_summary."""
     init_db(db_path)
     with connect(db_path) as conn:
         rows = conn.execute("SELECT * FROM v_match_summary ORDER BY match_id DESC").fetchall()
@@ -234,7 +225,6 @@ def get_match_history(db_path: str | Path | None = None) -> list[dict[str, Any]]
 
 
 def get_match_detail(match_id: int, db_path: str | Path | None = None) -> dict[str, Any] | None:
-    """Fetch a single match run with its skills and recommendations."""
     init_db(db_path)
     with connect(db_path) as conn:
         summary = conn.execute(
@@ -268,7 +258,6 @@ def get_match_detail(match_id: int, db_path: str | Path | None = None) -> dict[s
 
 
 def get_warehouse_stats(db_path: str | Path | None = None) -> dict[str, Any]:
-    """Return high-level KPI metrics for the dashboard header."""
     init_db(db_path)
     with connect(db_path) as conn:
         row = conn.execute(

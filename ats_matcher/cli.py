@@ -1,5 +1,3 @@
-"""Command-line interface for ATS Resume Matcher & Skill-Gap Warehouse."""
-
 from __future__ import annotations
 
 import argparse

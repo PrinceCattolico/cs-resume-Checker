@@ -1,6 +1,3 @@
--- Sample demo data for ATS Resume Matcher & Skill-Gap Warehouse
--- Safe public demo records (no private or personal data)
-
 INSERT INTO resumes (label, version_tag, source_filename, raw_text, word_count) VALUES
 (
     'Data & Python Resume',

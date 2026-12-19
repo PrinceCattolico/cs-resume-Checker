@@ -1,4 +1,3 @@
--- ATS Resume Matcher & Skill-Gap Warehouse Schema (SQLite / ANSI SQL compatible)
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS resumes (
@@ -66,7 +65,6 @@ CREATE INDEX IF NOT EXISTS idx_match_runs_resume ON match_runs(resume_id, matche
 CREATE INDEX IF NOT EXISTS idx_match_skill_status ON match_skill_details(status, skill_id);
 CREATE INDEX IF NOT EXISTS idx_job_skills_skill ON job_skills(skill_id);
 
--- View: Enriched match history combining resume, job posting, and rank
 CREATE VIEW IF NOT EXISTS v_match_summary AS
 SELECT
     mr.id AS match_id,

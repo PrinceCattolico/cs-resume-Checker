@@ -1,7 +1,5 @@
--- Reusable SQL Analytics Queries for ATS Resume Matcher & Skill-Gap Warehouse
-
 -- [query: top_missing_skills]
--- Ranks skills most frequently missing across saved ATS match runs
+
 WITH latest_per_job AS (
     SELECT
         mr.id,
@@ -32,7 +30,7 @@ GROUP BY s.id, s.canonical_name, s.category
 ORDER BY missing_in_jobs DESC, avg_score_when_missing ASC, s.canonical_name ASC;
 
 -- [query: skill_demand_by_category]
--- Shows total skill demand and current resume coverage by category
+
 SELECT
     s.category,
     COUNT(DISTINCT js.skill_id) AS unique_skills_requested,
@@ -48,7 +46,7 @@ GROUP BY s.category
 ORDER BY total_mentions DESC, s.category ASC;
 
 -- [query: resume_progress_over_time]
--- Uses LAG() window function to track ATS score improvements across runs
+
 SELECT
     mr.id AS match_id,
     r.label AS resume_label,
@@ -69,7 +67,7 @@ JOIN job_postings jp ON jp.id = mr.job_id
 ORDER BY mr.matched_at DESC, mr.id DESC;
 
 -- [query: top_matched_skills]
--- Highlights your strongest recurring matched skills across target roles
+
 SELECT
     s.canonical_name AS skill,
     s.category,

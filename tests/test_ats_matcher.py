@@ -1,5 +1,3 @@
-"""Unit tests for ATS Resume Matcher & Skill-Gap Warehouse."""
-
 from __future__ import annotations
 
 import tempfile
